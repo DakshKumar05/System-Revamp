@@ -1,0 +1,16 @@
+node_modules/
+build/
+dist/
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+backend/unknown_apps.json
+backend/drydock.db
+
+.idea/
+.vscode/
+.DS_Store
+*.log

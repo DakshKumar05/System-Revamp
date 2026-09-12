@@ -1,248 +1,237 @@
-import React, { useState, useEffect } from "react";
-import InstalledAppsTable from "./components/InstalledAppsTable";
-import MissingDrivers from "./components/MissingDrivers";
-import {
-  Box,
-  Typography,
-  CircularProgress,
-  Fade,
-  Card,
-  Button,
-  LinearProgress,
-  Divider,
-  List,
-  ListItem,
-  ListItemText,
-} from "@mui/material";
-import { CloudDownload, Refresh, Computer, Dashboard, Storage, Build } from "@mui/icons-material";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import Survey from "./components/Survey";
+import Manifest from "./components/Manifest";
+import Fittings from "./components/Fittings";
+import Stores from "./components/Stores";
+import Drill from "./components/Drill";
+import { fetchScan, fetchDrivers, fetchHistory, openDrill } from "./services/api";
 
-const hoverGlow = {
-  transition: "box-shadow 0.3s ease, transform 0.3s ease",
-  "&:hover": {
-    boxShadow: "0 0 25px rgba(0, 255, 255, 0.8)",
-    transform: "translateY(-3px)",
-  },
-};
+const THEME_KEY = "drydock.theme";
 
-function App() {
-  const [apps, setApps] = useState([]);
+function initialTheme() {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") return saved;
+  } catch {
+    // Private browsing can make localStorage throw; fall through to the OS setting.
+  }
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+const SECTIONS = [
+  { id: "survey", idx: "01", label: "Survey", title: "Hull survey", blurb: "One reading of how seaworthy this machine is right now." },
+  { id: "manifest", idx: "02", label: "Manifest", title: "The manifest", blurb: "Everything installed aboard, graded against the current release." },
+  { id: "fittings", idx: "03", label: "Fittings", title: "Fittings", blurb: "Driver packages, defects Windows has logged, and parts past their service life." },
+  { id: "stores", idx: "04", label: "Stores", title: "Ship's stores", blurb: "A sealed, checksummed installer bundle for machines with no network." },
+];
+
+export default function App() {
+  const [section, setSection] = useState("survey");
+  const [scan, setScan] = useState(null);
+  const [drivers, setDrivers] = useState(null);
+  const [history, setHistory] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [downloading, setDownloading] = useState(false);
-  const [downloadProgress, setDownloadProgress] = useState(0);
-  const [refreshing, setRefreshing] = useState(false);
+  const [offline, setOffline] = useState(false);
+  const [scannedAt, setScannedAt] = useState(null);
+  const [theme, setTheme] = useState(initialTheme);
 
-  const [missingDrivers, setMissingDrivers] = useState([]);
-  const [installedDrivers, setInstalledDrivers] = useState([]);
-  const [selectedMenu, setSelectedMenu] = useState("overview");
-  const [lastScanTime, setLastScanTime] = useState(null);
+  const [drill, setDrill] = useState(null);
+  const closeStream = useRef(null);
 
-  // Fetch installed apps
-  const fetchApps = async () => {
-    setRefreshing(true);
-    setLoading(true);
-    try {
-      const res = await fetch("http://127.0.0.1:8000/scan");
-      const data = await res.json();
-      const appsData = Array.isArray(data) ? data : Array.isArray(data.apps) ? data.apps : [];
-      setApps(appsData);
-      setLastScanTime(new Date().toLocaleString());
-    } catch {
-      setApps([]);
-    }
-    setLoading(false);
-    setRefreshing(false);
-  };
-
-  
-
-  // Fetch drivers (missing + installed)
-  const fetchDrivers = async () => {
-    try {
-      const res = await fetch("http://127.0.0.1:8001/drivers");
-      const data = await res.json();
-      setMissingDrivers(Array.isArray(data.missingDrivers) ? data.missingDrivers : []);
-      setInstalledDrivers(Array.isArray(data.installedDrivers) ? data.installedDrivers : []);
-    } catch {
-      setMissingDrivers([]);
-      setInstalledDrivers([]);
-    }
-  };
-
-  // Initial fetch
   useEffect(() => {
-    fetchApps();
-    fetchDrivers();
+    document.documentElement.setAttribute("data-theme", theme);
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch {
+      // Not being able to remember the choice is not worth breaking the page over.
+    }
+  }, [theme]);
+
+  const haulOut = useCallback(async () => {
+    setLoading(true);
+    setOffline(false);
+    const [scanResult, driverResult] = await Promise.allSettled([fetchScan(), fetchDrivers()]);
+
+    if (scanResult.status === "fulfilled") setScan(scanResult.value);
+    if (driverResult.status === "fulfilled") setDrivers(driverResult.value);
+    if (scanResult.status === "rejected" && driverResult.status === "rejected") setOffline(true);
+
+    // History is written by the scan itself, so read it back afterwards.
+    fetchHistory()
+      .then((data) => setHistory(data.scans || []))
+      .catch(() => setHistory([]));
+
+    setScannedAt(new Date());
+    setLoading(false);
   }, []);
 
-  const handleRefresh = () => {
-    fetchApps();
-    fetchDrivers();
+  useEffect(() => {
+    haulOut();
+  }, [haulOut]);
+
+  useEffect(() => () => closeStream.current?.(), []);
+
+  const startDrill = useCallback((appName) => {
+    closeStream.current?.();
+    setDrill({ app: appName, lines: [], summary: null, running: true, failed: false });
+
+    closeStream.current = openDrill(appName, {
+      onEvent: (line) => setDrill((d) => (d ? { ...d, lines: [...d.lines, line] } : d)),
+      onSummary: (summary) => setDrill((d) => (d ? { ...d, summary } : d)),
+      onEnd: () => setDrill((d) => (d ? { ...d, running: false } : d)),
+      onError: () => setDrill((d) => (d ? { ...d, running: false, failed: true } : d)),
+    });
+  }, []);
+
+  const stopDrill = useCallback(() => {
+    closeStream.current?.();
+    closeStream.current = null;
+    setDrill(null);
+  }, []);
+
+  const meta = SECTIONS.find((s) => s.id === section);
+  const summary = scan?.summary;
+
+  const tallies = {
+    survey: summary ? `${summary.outdated}` : "",
+    manifest: summary ? `${summary.total}` : "",
+    fittings: drivers?.problemDevices ? `${drivers.problemDevices.length}` : "",
+    stores: "",
   };
-
-  const handleDownloadZip = () => {
-    setDownloading(true);
-    setDownloadProgress(0);
-    let targetProgress = 0;
-    let interval = setInterval(() => {
-      setDownloadProgress((prev) =>
-        prev < targetProgress ? prev + Math.min(1.5, targetProgress - prev) : prev
-      );
-    }, 50);
-
-    fetch("http://127.0.0.1:8000/generate-offline-package")
-      .then(async (response) => {
-        const contentLength = response.headers.get("Content-Length");
-        const total = contentLength ? parseInt(contentLength, 10) : 0;
-        let loaded = 0;
-        const reader = response.body.getReader();
-        const chunks = [];
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          loaded += value.length;
-          if (total) targetProgress = Math.round((loaded / total) * 100);
-        }
-        targetProgress = 100;
-        clearInterval(interval);
-        setDownloadProgress(100);
-        const blob = new Blob(chunks);
-        const url = window.URL.createObjectURL(blob);
-        const link = document.createElement("a");
-        link.href = url;
-        link.setAttribute("download", "offline_update_package.zip");
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        window.URL.revokeObjectURL(url);
-      })
-      .catch(() => alert("Failed to download ZIP package"))
-      .finally(() => {
-        clearInterval(interval);
-        setTimeout(() => {
-          setDownloading(false);
-          setDownloadProgress(0);
-        }, 500);
-      });
-  };
-
-  const riskData = [
-    { name: "Critical", risk: missingDrivers.length * 3 },
-    { name: "Moderate", risk: apps.filter((app) => app.updateRequired).length },
-  ];
 
   return (
-    <Box sx={{ display: "flex", minHeight: "100vh", backgroundColor: "rgba(0,0,0,0.85)", backdropFilter: "blur(10px)", color: "#fff" }}>
-      {/* Sidebar */}
-      <Box sx={{ width: 240, borderRight: "1px solid rgba(0,255,255,0.3)", backgroundColor: "rgba(0,0,0,0.6)", py: 4, px: 2 }}>
-        <Typography variant="h5" sx={{ color: "#00ffff", fontWeight: "bold", mb: 3, textAlign: "center" }}>Dashboard</Typography>
-        <Divider sx={{ borderColor: "rgba(0,255,255,0.3)", mb: 2 }} />
-        <List>
-          {[
-            { id: "overview", label: "Overview", icon: <Dashboard /> },
-            { id: "installed", label: "Installed Apps", icon: <Storage /> },
-            { id: "drivers", label: "Missing Drivers", icon: <Build /> },
-          ].map((item) => (
-            <ListItem key={item.id} button onClick={() => setSelectedMenu(item.id)}
-              sx={{
-                borderRadius: "10px",
-                mb: 1,
-                px: 2,
-                py: 1,
-                backgroundColor: selectedMenu === item.id ? "rgba(0,255,255,0.2)" : "transparent",
-                "&:hover": { backgroundColor: "rgba(0,255,255,0.15)" }
-              }}>
-              {React.cloneElement(item.icon, { sx: { color: "#00ffff", mr: 2 } })}
-              <ListItemText primary={item.label} sx={{ color: "#fff" }} />
-            </ListItem>
-          ))}
-        </List>
+    <>
+      <div className="dd-ground" />
+      <div className="dd-grain" />
 
-        {/* Sidebar Stats */}
-        <Box sx={{ mt: 4 }}>
-          <Card sx={{ backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid #00ffff", borderRadius: 2, p: 2, mb: 2, ...hoverGlow }}>
-            <Typography sx={{ color: "#00ffff", fontWeight: "bold" }}>Total Apps</Typography>
-            <Typography sx={{ color: "#ccc", fontSize: 18 }}>{apps.length}</Typography>
-          </Card>
-          <Card sx={{ backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid #00ffff", borderRadius: 2, p: 2, mb: 2, ...hoverGlow }}>
-            <Typography sx={{ color: "#00ffff", fontWeight: "bold" }}>Missing Drivers</Typography>
-            <Typography sx={{ color: "#ccc", fontSize: 18 }}>{missingDrivers.length}</Typography>
-          </Card>
-          <Card sx={{ backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid #00ffff", borderRadius: 2, p: 2, ...hoverGlow }}>
-            <Typography sx={{ color: "#00ffff", fontWeight: "bold" }}>Last Scan</Typography>
-            <Typography sx={{ color: "#ccc", fontSize: 14 }}>{lastScanTime || "N/A"}</Typography>
-          </Card>
-        </Box>
+      <div className="dd-shell">
+        <nav className="dd-rail">
+          <div>
+            <div className="dd-mark">
+              <span className="dd-anchor">⚓</span>
+              <h1>Drydock</h1>
+            </div>
+            <div className="dd-tagline">
+              Haul out · Inspect
+              <br />
+              Patch · Relaunch
+            </div>
+          </div>
 
-        <Box sx={{ mt: 4, textAlign: "center" }}>
-          <Button startIcon={<Refresh />} onClick={handleRefresh} sx={{ color: "#00ffff", borderColor: "#00ffff", borderRadius: "20px", px: 3, fontWeight: "bold", "&:hover": { backgroundColor: "rgba(0,255,255,0.2)" } }} disabled={refreshing}>
-            {refreshing ? "Refreshing..." : "Refresh"}
-          </Button>
-        </Box>
-      </Box>
+          <div className="dd-nav">
+            {SECTIONS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="dd-navitem"
+                aria-current={section === item.id}
+                onClick={() => setSection(item.id)}
+              >
+                <span className="idx">{item.idx}</span>
+                <span className="lbl">{item.label}</span>
+                <span className="tally">{tallies[item.id]}</span>
+              </button>
+            ))}
+          </div>
 
-      {/* Main Content */}
-      <Box sx={{ flex: 1, p: 4 }}>
-        <Box sx={{ display: "flex", alignItems: "center", mb: 4 }}>
-          <Computer sx={{ fontSize: 50, color: "#00ffff", mr: 1, filter: "drop-shadow(0 0 5px #00ffff)" }} />
-          <Typography variant="h3" sx={{ color: "#00ffff", fontWeight: "bold", letterSpacing: "1px" }}>System Revamp</Typography>
-        </Box>
+          <div className="dd-rail-foot">
+            <div style={{ fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: "var(--ink-faint)", lineHeight: 2 }}>
+              Last haul-out
+              <br />
+              <b style={{ color: "var(--ink)", fontWeight: 500 }}>
+                {scannedAt ? scannedAt.toLocaleTimeString() : "—"}
+              </b>
+              <br />
+              {scan?.platform || "unknown host"}
+            </div>
 
-        {loading ? (
-          <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "70vh", color: "#00ffff" }}>
-            <CircularProgress sx={{ color: "#00ffff", mb: 2 }} />
-            <Typography sx={{ animation: "pulse 1.5s infinite", "@keyframes pulse": { "0%": { opacity: 0.5 }, "50%": { opacity: 1 }, "100%": { opacity: 0.5 } } }}>Scanning system for installed apps...</Typography>
-          </Box>
-        ) : (
-          <Fade in timeout={500}>
-            <Box className="space-y-6">
-              {/* Overview */}
-              {selectedMenu === "overview" && (
-                <>
-                  <Card sx={{ backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid #00ffff", borderRadius: 2, p: 3, mb: 4, ...hoverGlow }}>
-                    <Typography variant="h5" sx={{ color: "#00ffff", mb: 3, fontWeight: "bold" }}>Security Risk Overview</Typography>
-                    <Typography sx={{ color: "#ccc", mb: 3 }}>Total risk based on missing drivers and updates required:</Typography>
-                    <Box sx={{ width: "100%", height: 300 }}>
-                      <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={riskData}>
-                          <XAxis dataKey="name" stroke="#00ffff" />
-                          <YAxis stroke="#00ffff" />
-                          <Tooltip contentStyle={{ backgroundColor: "rgba(0,0,0,0.7)", border: "none", color: "#fff" }} />
-                          <Bar dataKey="risk" fill="#00ffff" barSize={40} />
-                        </BarChart>
-                      </ResponsiveContainer>
-                    </Box>
-                  </Card>
+            <button
+              type="button"
+              className="dd-themetoggle"
+              onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              aria-label={`Switch to ${theme === "dark" ? "day" : "night"} watch`}
+            >
+              <span>{theme === "dark" ? "Night watch" : "Day watch"}</span>
+              <span className="glyph">{theme === "dark" ? "☾" : "☀"}</span>
+            </button>
 
-                  <Card sx={{ backgroundColor: "rgba(0,0,0,0.6)", border: "1px solid #00ffff", borderRadius: 2, p: 3, ...hoverGlow }}>
-                    <Typography variant="h5" sx={{ color: "#00ffff", mb: 2, fontWeight: "bold" }}>Offline Environment Sync</Typography>
-                    <Typography sx={{ color: "#ccc", mb: 2 }}>Download the offline update ZIP package for secure or air-gapped environments.</Typography>
-                    {downloading ? (
-                      <Box>
-                        <Typography sx={{ color: "#00ffff", mb: 1 }}>Downloading ZIP package... {Math.round(downloadProgress)}%</Typography>
-                        <LinearProgress variant="determinate" value={downloadProgress} sx={{ height: 8, borderRadius: 5, backgroundColor: "#111", "& .MuiLinearProgress-bar": { backgroundColor: "#00ffff" } }} />
-                      </Box>
-                    ) : (
-                      <Button startIcon={<CloudDownload />} onClick={handleDownloadZip} sx={{ backgroundColor: "#00ffff", px: 3, py: 1, fontWeight: "bold", borderRadius: 5, boxShadow: "0 0 15px rgba(0,255,255,0.7)", "&:hover": { backgroundColor: "#00bcd4", boxShadow: "0 0 25px rgba(0,255,255,1)" } }}>Download ZIP Package</Button>
-                    )}
-                  </Card>
-                </>
+            <button type="button" className="dd-btn" onClick={haulOut} disabled={loading}>
+              {loading ? "Hauling out…" : "Haul out again"}
+            </button>
+          </div>
+        </nav>
+
+        <main className="dd-main">
+          <header className="dd-masthead">
+            <div>
+              <h2>{meta.title}</h2>
+              <p className="dd-sub">{meta.blurb}</p>
+            </div>
+            <div className="dd-stamp">
+              Survey <b>{stamp(scannedAt)}</b>
+              <br />
+              Sheet <b>{meta.idx} / 04</b>
+              <br />
+              Source <b>{scan?.source === "sample" ? "sample" : "this machine"}</b>
+            </div>
+          </header>
+
+          <div className="dd-ribbon">
+            <span>Drydock v2.0</span>
+            <span>{scan?.platform || "—"}</span>
+            <span>{summary ? `${summary.total} items` : "no inventory"}</span>
+            <span>{drivers?.installedDrivers?.length ?? 0} drivers</span>
+          </div>
+
+          {loading ? (
+            <div className="dd-loader">
+              <div className="dd-sonar" />
+              <div>
+                <h3>Reading the hull</h3>
+                <p>Inventorying software · querying vendor feeds</p>
+              </div>
+            </div>
+          ) : offline ? (
+            <div className="dd-notice">
+              <span>⚑</span>
+              <span>
+                <b>No contact with the Drydock API.</b> Start it with{" "}
+                <code>uvicorn main:app --port 8000</code> from the <code>backend</code> folder,
+                then haul out again.
+              </span>
+            </div>
+          ) : (
+            <>
+              {section === "survey" && (
+                <Survey
+                  scan={scan}
+                  drivers={drivers}
+                  history={history}
+                  onDrill={startDrill}
+                  onGoto={setSection}
+                />
               )}
-
-              {/* Installed Apps */}
-              {selectedMenu === "installed" && <InstalledAppsTable data={apps} />}
-
-              {/* Missing Drivers */}
-              {selectedMenu === "drivers" && (
-                <MissingDrivers missing={missingDrivers} installed={installedDrivers} />
+              {section === "manifest" && (
+                <Manifest
+                  apps={scan?.apps || []}
+                  onDrill={startDrill}
+                  drillingApp={drill?.running ? drill.app : null}
+                  onUpdated={haulOut}
+                />
               )}
-            </Box>
-          </Fade>
-        )}
-      </Box>
-    </Box>
+              {section === "fittings" && <Fittings drivers={drivers} />}
+              {section === "stores" && <Stores />}
+            </>
+          )}
+        </main>
+      </div>
+
+      {drill && <Drill {...drill} onClose={stopDrill} />}
+    </>
   );
 }
 
-export default App;
+function stamp(date) {
+  if (!date) return "——";
+  return date.toISOString().slice(0, 10).replace(/-/g, ".");
+}

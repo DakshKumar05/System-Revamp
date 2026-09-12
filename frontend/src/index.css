@@ -1,12 +1,1318 @@
+/* ========================================================================
+   DRYDOCK — hull survey report
+   A classification-society survey sheet: bone paper, warm ink, signal
+   vermillion. One dark inset (the drill recorder) for contrast.
+   ======================================================================== */
+
+:root {
+  --paper: #e9e3d5;
+  --paper-deep: #ded6c3;
+  --paper-edge: #f3efe4;
+  --paper-sheet: #f0ebdf;
+
+  --ink: #17150f;
+  --ink-soft: #56503f;
+  --ink-faint: #8b8372;
+
+  --rule: rgba(23, 21, 15, 0.16);
+  --rule-strong: rgba(23, 21, 15, 0.34);
+
+  --vermillion: #c3391b;
+  --vermillion-wash: rgba(195, 57, 27, 0.1);
+  --brass: #a0731a;
+  --brass-wash: rgba(160, 115, 26, 0.12);
+  --petrol: #1e4f48;
+  --petrol-wash: rgba(30, 79, 72, 0.1);
+  --slate: #4a5560;
+
+  --tar: #100e0a;
+  --phosphor: #e8b33e;
+
+  --display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --mono: "DM Mono", "SFMono-Regular", Consolas, monospace;
+
+  --rail: 232px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --grain-blend: multiply;
+  --grain-opacity: 0.34;
+  --sheet-lift: 2px 3px 0 rgba(23, 21, 15, 0.05);
+
+  --tint: rgba(23, 21, 15, 0.05);
+  --tint-strong: rgba(23, 21, 15, 0.075);
+  --tint-row: rgba(23, 21, 15, 0.045);
+  --track: rgba(23, 21, 15, 0.1);
+  --lamp: rgba(243, 239, 228, 0.9);
+  --wash: rgba(30, 79, 72, 0.09);
+  --rail-top: rgba(243, 239, 228, 0.6);
+  --rail-bottom: rgba(222, 214, 195, 0.45);
+}
+
+/* Night watch: the same survey sheet read under a chart-table lamp.
+   Bone ink on deep slate, accents lifted so they still carry on a dark ground. */
+:root[data-theme="dark"] {
+  --paper: #131519;
+  --paper-deep: #0e1014;
+  --paper-edge: #1c2026;
+  --paper-sheet: #191c22;
+
+  --ink: #e9e3d5;
+  --ink-soft: #a8a192;
+  --ink-faint: #746f63;
+
+  --rule: rgba(233, 227, 213, 0.13);
+  --rule-strong: rgba(233, 227, 213, 0.26);
+
+  --vermillion: #e7573a;
+  --vermillion-wash: rgba(231, 87, 58, 0.16);
+  --brass: #d8a343;
+  --brass-wash: rgba(216, 163, 67, 0.15);
+  --petrol: #50a894;
+  --petrol-wash: rgba(80, 168, 148, 0.14);
+  --slate: #8c9aa8;
+
+  --tar: #07080a;
+
+  --grain-blend: screen;
+  --grain-opacity: 0.16;
+  --sheet-lift: 2px 3px 0 rgba(0, 0, 0, 0.3);
+
+  --tint: rgba(233, 227, 213, 0.06);
+  --tint-strong: rgba(233, 227, 213, 0.1);
+  --tint-row: rgba(233, 227, 213, 0.045);
+  --track: rgba(233, 227, 213, 0.12);
+  --lamp: rgba(38, 44, 53, 0.85);
+  --wash: rgba(80, 168, 148, 0.07);
+  --rail-top: rgba(28, 32, 39, 0.65);
+  --rail-bottom: rgba(12, 14, 18, 0.5);
+}
+
+/* Respect the OS preference until the reader makes an explicit choice. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #131519;
+    --paper-deep: #0e1014;
+    --paper-edge: #1c2026;
+    --paper-sheet: #191c22;
+
+    --ink: #e9e3d5;
+    --ink-soft: #a8a192;
+    --ink-faint: #746f63;
+
+    --rule: rgba(233, 227, 213, 0.13);
+    --rule-strong: rgba(233, 227, 213, 0.26);
+
+    --vermillion: #e7573a;
+    --vermillion-wash: rgba(231, 87, 58, 0.16);
+    --brass: #d8a343;
+    --brass-wash: rgba(216, 163, 67, 0.15);
+    --petrol: #50a894;
+    --petrol-wash: rgba(80, 168, 148, 0.14);
+    --slate: #8c9aa8;
+
+    --tar: #07080a;
+
+    --grain-blend: screen;
+    --grain-opacity: 0.16;
+    --sheet-lift: 2px 3px 0 rgba(0, 0, 0, 0.3);
+
+    --tint: rgba(233, 227, 213, 0.06);
+    --tint-strong: rgba(233, 227, 213, 0.1);
+    --tint-row: rgba(233, 227, 213, 0.045);
+    --track: rgba(233, 227, 213, 0.12);
+    --lamp: rgba(38, 44, 53, 0.85);
+    --wash: rgba(80, 168, 148, 0.07);
+    --rail-top: rgba(28, 32, 39, 0.65);
+    --rail-bottom: rgba(12, 14, 18, 0.5);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 400;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New", monospace;
+/* --- Atmosphere: survey grid, vignette, press grain ------------------ */
+
+.dd-ground {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dd-ground::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--rule) 1px, transparent 1px),
+    linear-gradient(90deg, var(--rule) 1px, transparent 1px);
+  background-size: 96px 96px;
+  opacity: 0.4;
+  mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 20%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 120% 90% at 50% 0%, #000 20%, transparent 78%);
+}
+
+.dd-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 70% at 50% -10%, var(--lamp), transparent 60%),
+    radial-gradient(ellipse 80% 60% at 100% 100%, var(--wash), transparent 65%);
+}
+
+.dd-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--grain-opacity);
+  mix-blend-mode: var(--grain-blend);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.42'/%3E%3C/svg%3E");
+}
+
+/* --- Shell ----------------------------------------------------------- */
+
+.dd-shell {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* --- Rail ------------------------------------------------------------ */
+
+.dd-rail {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  padding: 26px 20px 22px;
+  border-right: 1px solid var(--rule-strong);
+  background: linear-gradient(180deg, var(--rail-top), var(--rail-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  overflow-y: auto;
+}
+
+.dd-mark {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.dd-mark h1 {
+  font-family: var(--display);
+  font-variation-settings: "SOFT" 0, "WONK" 1, "opsz" 120;
+  font-size: 31px;
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  margin: 0;
+  line-height: 0.9;
+}
+
+.dd-mark .dd-anchor {
+  font-size: 17px;
+  color: var(--vermillion);
+  transform: translateY(-2px);
+}
+
+.dd-tagline {
+  font-size: 9.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin-top: 7px;
+  line-height: 1.7;
+}
+
+.dd-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dd-navitem {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font-family: var(--mono);
+  color: var(--ink-soft);
+  padding: 9px 10px 9px 12px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  border-left: 2px solid transparent;
+  transition: background 0.22s var(--ease), color 0.22s var(--ease),
+    border-color 0.22s var(--ease);
+}
+
+.dd-navitem:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+
+.dd-navitem[aria-current="true"] {
+  background: var(--tint-strong);
+  border-left-color: var(--vermillion);
+  color: var(--ink);
+}
+
+.dd-navitem .idx {
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.04em;
+}
+
+.dd-navitem[aria-current="true"] .idx {
+  color: var(--vermillion);
+}
+
+.dd-navitem .lbl {
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.dd-navitem .tally {
+  font-size: 10.5px;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-rail-foot {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* --- Buttons --------------------------------------------------------- */
+
+.dd-btn {
+  appearance: none;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 11px 16px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper-edge);
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+}
+
+.dd-btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--vermillion);
+  transform: translateY(101%);
+  transition: transform 0.3s var(--ease);
+  z-index: -1;
+}
+
+.dd-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--vermillion);
+}
+
+.dd-btn:active:not(:disabled) {
+  transform: translate(0, 0);
+  box-shadow: 1px 1px 0 var(--vermillion);
+}
+
+.dd-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.dd-btn--ghost {
+  background: transparent;
+  color: var(--ink);
+  border-color: var(--rule-strong);
+}
+
+.dd-btn--ghost:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.dd-btn--tiny {
+  padding: 6px 11px;
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+}
+
+/* --- Main ------------------------------------------------------------ */
+
+.dd-main {
+  padding: 30px 38px 64px;
+  max-width: 1420px;
+}
+
+.dd-masthead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--ink);
+  margin-bottom: 4px;
+}
+
+.dd-masthead h2 {
+  font-family: var(--display);
+  font-variation-settings: "SOFT" 0, "WONK" 1, "opsz" 144;
+  font-size: 46px;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+  line-height: 0.94;
+  margin: 0;
+}
+
+.dd-masthead .dd-sub {
+  font-size: 11px;
+  color: var(--ink-soft);
+  letter-spacing: 0.05em;
+  margin-top: 9px;
+  max-width: 54ch;
+  line-height: 1.65;
+}
+
+.dd-stamp {
+  text-align: right;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  line-height: 1.9;
+  white-space: nowrap;
+}
+
+.dd-stamp b {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dd-ribbon {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 26px;
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding: 7px 0;
+}
+
+.dd-ribbon span + span {
+  margin-left: 22px;
+  padding-left: 22px;
+  border-left: 1px solid var(--rule);
+}
+
+/* --- Sheets ---------------------------------------------------------- */
+
+.dd-sheet {
+  background: var(--paper-sheet);
+  border: 1px solid var(--rule-strong);
+  padding: 22px 24px;
+  position: relative;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.5) inset,
+    var(--sheet-lift);
+}
+
+.dd-sheet--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.dd-sheet__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 11px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dd-sheet__title {
+  font-size: 10.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.dd-sheet__note {
+  font-size: 10px;
+  color: var(--ink-faint);
+  letter-spacing: 0.06em;
+}
+
+.dd-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.dd-grid--2 {
+  grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+}
+
+.dd-grid--3 {
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+}
+
+/* --- Readouts -------------------------------------------------------- */
+
+.dd-readout {
+  border: 1px solid var(--rule-strong);
+  background: var(--paper-sheet);
+  padding: 17px 18px 15px;
+  position: relative;
+  overflow: hidden;
+}
+
+.dd-readout__label {
+  font-size: 9.5px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.dd-readout__value {
+  font-family: var(--display);
+  font-variation-settings: "SOFT" 0, "WONK" 1, "opsz" 144;
+  font-size: 52px;
+  font-weight: 400;
+  line-height: 1;
+  margin-top: 9px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.dd-readout__foot {
+  font-size: 10px;
+  color: var(--ink-soft);
+  margin-top: 8px;
+  letter-spacing: 0.05em;
+}
+
+.dd-readout--alert .dd-readout__value {
+  color: var(--vermillion);
+}
+
+.dd-readout--warn .dd-readout__value {
+  color: var(--brass);
+}
+
+.dd-readout--ok .dd-readout__value {
+  color: var(--petrol);
+}
+
+.dd-readout::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--rule-strong);
+}
+
+.dd-readout--alert::before {
+  background: var(--vermillion);
+}
+.dd-readout--warn::before {
+  background: var(--brass);
+}
+.dd-readout--ok::before {
+  background: var(--petrol);
+}
+
+/* --- Waterline (risk distribution) ----------------------------------- */
+
+.dd-waterline {
+  display: flex;
+  height: 30px;
+  border: 1px solid var(--ink);
+  overflow: hidden;
+}
+
+.dd-waterline span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  animation: dd-flood 0.85s var(--ease) backwards;
+}
+
+.dd-waterline .seg-high {
+  background: var(--vermillion);
+}
+.dd-waterline .seg-medium {
+  background: var(--brass);
+}
+.dd-waterline .seg-low {
+  background: var(--petrol);
+}
+.dd-waterline .seg-unknown {
+  background: repeating-linear-gradient(
+    45deg,
+    var(--paper-deep),
+    var(--paper-deep) 4px,
+    var(--paper-sheet) 4px,
+    var(--paper-sheet) 8px
+  );
+}
+
+.dd-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+  margin-top: 13px;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.dd-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 7px;
+  vertical-align: -1px;
+}
+
+/* --- Table ----------------------------------------------------------- */
+
+.dd-tablewrap {
+  overflow-x: auto;
+}
+
+table.dd-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dd-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--paper-deep);
+  text-align: left;
+  font-weight: 500;
+  font-size: 9.5px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+
+.dd-table thead th:hover {
+  color: var(--ink);
+}
+
+.dd-table thead th .caret {
+  color: var(--vermillion);
+  margin-left: 5px;
+}
+
+.dd-table tbody td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--rule);
+  vertical-align: middle;
+}
+
+.dd-table tbody tr {
+  animation: dd-row 0.4s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 26ms);
+}
+
+.dd-table tbody tr:hover td {
+  background: var(--tint-row);
+}
+
+.dd-name {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.dd-pub {
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-top: 2px;
+}
+
+.dd-ver {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.dd-ver--new {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+/* --- Risk meter ------------------------------------------------------ */
+
+.dd-meter {
+  width: 108px;
+  height: 7px;
+  background: var(--track);
+  position: relative;
+  overflow: hidden;
+}
+
+.dd-meter i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--w, 0%);
+  animation: dd-fill 0.75s var(--ease) backwards;
+  animation-delay: calc(120ms + var(--i, 0) * 26ms);
+}
+
+.dd-meter--high i {
+  background: var(--vermillion);
+}
+.dd-meter--medium i {
+  background: var(--brass);
+}
+.dd-meter--low i {
+  background: var(--petrol);
+}
+.dd-meter--unknown i {
+  background: var(--ink-faint);
+}
+
+/* --- Chips ----------------------------------------------------------- */
+
+.dd-chip {
+  display: inline-block;
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border: 1px solid currentColor;
+  white-space: nowrap;
+}
+
+.dd-chip--high {
+  color: var(--vermillion);
+  background: var(--vermillion-wash);
+}
+.dd-chip--medium {
+  color: var(--brass);
+  background: var(--brass-wash);
+}
+.dd-chip--low {
+  color: var(--petrol);
+  background: var(--petrol-wash);
+}
+.dd-chip--unknown {
+  color: var(--ink-faint);
+}
+.dd-chip--flag {
+  color: var(--slate);
+  border-style: dashed;
+}
+
+/* --- Search ---------------------------------------------------------- */
+
+.dd-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--ink);
+  padding: 7px 2px;
+}
+
+.dd-search input {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ink);
+  outline: none;
+  padding: 3px 0;
+}
+
+.dd-search input::placeholder {
+  color: var(--ink-faint);
+}
+
+.dd-search .sig {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.dd-filters {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.dd-filter {
+  appearance: none;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  padding: 5px 10px;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: all 0.18s var(--ease);
+}
+
+.dd-filter:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.dd-filter[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper-edge);
+}
+
+/* --- Pager ----------------------------------------------------------- */
+
+.dd-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-top: 1px solid var(--rule);
+  font-size: 10.5px;
+  letter-spacing: 0.09em;
+  color: var(--ink-soft);
+  flex-wrap: wrap;
+}
+
+/* --- Drill recorder (the one dark panel) ----------------------------- */
+
+.dd-drill {
+  position: fixed;
+  right: 26px;
+  bottom: 26px;
+  width: min(540px, calc(100vw - 52px));
+  background: var(--tar);
+  border: 1px solid #2b2619;
+  box-shadow: 0 22px 60px rgba(16, 14, 10, 0.42);
+  z-index: 40;
+  animation: dd-rise 0.42s var(--ease);
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, 78vh);
+}
+
+.dd-drill__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 14px;
+  border-bottom: 1px solid #2b2619;
+  color: var(--phosphor);
+  font-size: 10px;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+}
+
+.dd-drill__bar .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--vermillion);
+  margin-right: 8px;
+  animation: dd-pulse 1.15s ease-in-out infinite;
+}
+
+.dd-drill__close {
+  appearance: none;
+  background: transparent;
+  border: 1px solid #3a3322;
+  color: #9d9581;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  padding: 4px 9px;
+  cursor: pointer;
+  text-transform: uppercase;
+}
+
+.dd-drill__close:hover {
+  color: var(--phosphor);
+  border-color: var(--phosphor);
+}
+
+.dd-drill__body {
+  padding: 13px 14px;
+  overflow-y: auto;
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: #cbbf9d;
+  flex: 1;
+}
+
+.dd-drill__body::-webkit-scrollbar {
+  width: 8px;
+}
+.dd-drill__body::-webkit-scrollbar-thumb {
+  background: #2b2619;
+}
+
+.dd-line {
+  display: grid;
+  grid-template-columns: 62px 58px 1fr;
+  gap: 10px;
+  animation: dd-type 0.3s var(--ease) backwards;
+}
+
+.dd-line .t {
+  color: #6d6550;
+}
+
+.dd-line .p {
+  color: #8a7f61;
+  text-transform: uppercase;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  padding-top: 1px;
+}
+
+.dd-line--WARN .m {
+  color: var(--phosphor);
+}
+.dd-line--CRIT .m {
+  color: #ef6a45;
+}
+.dd-line--DONE .m {
+  color: #6fbfa1;
+}
+
+.dd-line .tech {
+  color: #6d6550;
+  font-size: 9.5px;
+  margin-left: 7px;
+}
+
+.dd-drill__summary {
+  border-top: 1px solid #2b2619;
+  padding: 13px 14px;
+  color: #cbbf9d;
+}
+
+.dd-drill__summary h4 {
+  margin: 0 0 9px;
+  font-size: 9.5px;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--phosphor);
+  font-weight: 500;
+}
+
+.dd-drill__summary ol {
+  margin: 0;
+  padding-left: 17px;
+  font-size: 11px;
+  line-height: 1.85;
+}
+
+.dd-drill__progress {
+  height: 2px;
+  background: #2b2619;
+}
+
+.dd-drill__progress i {
+  display: block;
+  height: 100%;
+  background: var(--phosphor);
+  transition: width 0.45s var(--ease);
+}
+
+/* --- CVE panel -------------------------------------------------------- */
+
+.dd-cve {
+  background: var(--paper-deep);
+  border-left: 2px solid var(--vermillion);
+  padding: 14px 18px 16px;
+  animation: dd-reveal 0.35s var(--ease);
+}
+
+.dd-cve__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 9px;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.dd-cvelist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dd-cvelist li {
+  animation: dd-row 0.35s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+.dd-cvelist__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.dd-cvelist__top a {
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule-strong);
+}
+
+.dd-cvelist__top a:hover {
+  color: var(--vermillion);
+  border-bottom-color: var(--vermillion);
+}
+
+.dd-cvelist__date {
+  font-size: 10px;
+  color: var(--ink-faint);
+  margin-left: auto;
+}
+
+.dd-cvelist p {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.75;
+  color: var(--ink-soft);
+  max-width: 92ch;
+}
+
+.dd-cve__caveat {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--rule-strong);
+  font-size: 10.5px;
+  line-height: 1.7;
+  color: var(--ink-faint);
+}
+
+/* --- Theme toggle ----------------------------------------------------- */
+
+.dd-themetoggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  padding: 8px 11px;
+  border: 1px solid var(--rule-strong);
+  background: transparent;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: border-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.dd-themetoggle:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+
+.dd-themetoggle .glyph {
+  font-size: 13px;
+  color: var(--brass);
+}
+
+/* --- Update status ---------------------------------------------------- */
+
+.dd-updatenote {
+  font-size: 10.5px;
+  line-height: 1.6;
+  padding: 8px 12px;
+  border-left: 2px solid currentColor;
+  background: var(--tint);
+  margin-top: 6px;
+}
+
+.dd-updatenote--success {
+  color: var(--petrol);
+}
+.dd-updatenote--failed,
+.dd-updatenote--timeout {
+  color: var(--vermillion);
+}
+.dd-updatenote--needs-admin,
+.dd-updatenote--no-update,
+.dd-updatenote--network,
+.dd-updatenote--busy {
+  color: var(--brass);
+}
+
+.dd-updatenote__more {
+  margin-top: 8px;
+}
+
+.dd-updatenote__more summary {
+  cursor: pointer;
+  font-size: 9.5px;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.dd-updatenote__more summary:hover {
+  color: var(--ink);
+}
+
+.dd-updatenote__more pre {
+  margin: 8px 0 0;
+  padding: 9px 11px;
+  background: var(--paper-deep);
+  border: 1px solid var(--rule);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+/* --- Empty / notice -------------------------------------------------- */
+
+.dd-empty {
+  padding: 42px 20px;
+  text-align: center;
+  color: var(--ink-faint);
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+
+.dd-notice {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 13px 16px;
+  border: 1px dashed var(--brass);
+  background: var(--brass-wash);
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+}
+
+.dd-notice b {
+  color: var(--ink);
+}
+
+/* --- Stagger utility -------------------------------------------------- */
+
+.dd-reveal {
+  animation: dd-reveal 0.58s var(--ease) backwards;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+
+/* --- Loader ----------------------------------------------------------- */
+
+.dd-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  min-height: 62vh;
+  text-align: center;
+}
+
+.dd-loader h3 {
+  font-family: var(--display);
+  font-variation-settings: "SOFT" 0, "WONK" 1, "opsz" 144;
+  font-size: 34px;
+  font-weight: 400;
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.dd-loader p {
+  font-size: 11px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  margin: 0;
+}
+
+.dd-sonar {
+  width: 74px;
+  height: 74px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
+  position: relative;
+}
+
+.dd-sonar::before,
+.dd-sonar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--vermillion);
+  border-radius: 50%;
+  animation: dd-sonar 2.1s var(--ease) infinite;
+}
+
+.dd-sonar::after {
+  animation-delay: 0.7s;
+}
+
+/* --- Keyframes -------------------------------------------------------- */
+
+@keyframes dd-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dd-row {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes dd-fill {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes dd-flood {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes dd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+
+@keyframes dd-type {
+  from {
+    opacity: 0;
+    transform: translateX(-7px);
+  }
+}
+
+@keyframes dd-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes dd-sonar {
+  from {
+    transform: scale(0.35);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 860px) {
+  .dd-shell {
+    grid-template-columns: 1fr;
+  }
+  .dd-rail {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--rule-strong);
+  }
+  .dd-main {
+    padding: 22px 18px 52px;
+  }
+  .dd-masthead {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .dd-masthead h2 {
+    font-size: 34px;
+  }
+  .dd-stamp {
+    text-align: left;
+  }
 }
