@@ -1,4 +1,4 @@
-# ⚓ Drydock
+#  Drydock
 
 **Haul out · Inspect · Patch · Relaunch**
 
